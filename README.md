@@ -1,137 +1,387 @@
-# CloudOps Sentinel — Cloud Infrastructure & DevOps Monitoring Platform
+# CloudOps Sentinel
 
-> **Educational Simulation Notice:** CloudOps Sentinel is a simulated DevOps and cloud infrastructure monitoring platform built with the MERN stack for the **Frigga Cloud Labs** technical assessment. It does **not** monitor live AWS/Azure/GCP servers or execute real CI/CD pipelines. All server telemetry, deployments, incidents, and logs are fictional demonstration data stored in MongoDB.
+**Cloud Infrastructure & DevOps Monitoring Platform (MERN Stack)**
+
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20%7C%20Local-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![JWT Auth](https://img.shields.io/badge/Auth-JWT%20%2B%20RBAC-blue)](#security--rbac-model)
+
+> **Educational Simulation Notice:** CloudOps Sentinel is a full-stack **simulation platform** developed for the **Frigga Cloud Labs** technical assessment. It does **not** monitor live AWS, Azure, or GCP infrastructure or execute real CI/CD pipelines. All servers, utilization metrics, deployments, and logs are fictional demonstration records persisted in MongoDB and clearly labeled as simulated inside the UI.
+
+---
+
+## Table of Contents
+
+1. [Project Introduction](#1-project-introduction)
+2. [Problem Statement](#2-problem-statement)
+3. [Key Features](#3-key-features)
+4. [Technology Stack](#4-technology-stack)
+5. [System Architecture](#5-system-architecture)
+6. [Request & Auto-Incident Flow](#6-request--auto-incident-flow)
+7. [Spring Boot to MERN Mental Model](#7-spring-boot-to-mern-mental-model)
+8. [Folder Structure](#8-folder-structure)
+9. [Database Design & ER Diagram](#9-database-design--er-diagram)
+10. [Security & RBAC Model](#10-security--rbac-model)
+11. [REST API Documentation](#11-rest-api-documentation)
+12. [Installation & Environment Setup](#12-installation--environment-setup)
+13. [Running the Application](#13-running-the-application)
+14. [Demo Credentials](#14-demo-credentials)
+15. [Screenshots](#15-screenshots)
+16. [Testing & Verification Procedures](#16-testing--verification-procedures)
+17. [Known Limitations & Troubleshooting](#17-known-limitations--troubleshooting)
+18. [Future Improvements](#18-future-improvements)
+19. [AI Development Tool – Code0 Usage Experience](#ai-development-tool--code0-usage-experience)
 
 ---
 
 ## 1. Project Introduction
 
-**CloudOps Sentinel** is a centralized full-stack monitoring dashboard designed for DevOps and Site Reliability Engineers (SREs) to oversee server fleet health, track utilization trends, respond to automated threshold incidents, manage simulated CI/CD rollouts, and inspect centralized application logs from a single dark-themed interface.
+**CloudOps Sentinel** is a centralized, Grafana/Datadog/CloudWatch-inspired monitoring console built with the **MERN stack** (MongoDB, Express.js, React.js, Node.js). It lets DevOps and Site Reliability Engineers (SREs) monitor server fleet health, visualize historical CPU/memory/disk trends, respond to automatically detected threshold incidents, simulate CI/CD release lifecycles, and search centralized logs from one dark-themed dashboard.
 
 ## 2. Problem Statement
 
-Engineering teams often struggle to correlate infrastructure health metrics, active incidents, deployment history, and application logs when they are scattered across disconnected tools. CloudOps Sentinel demonstrates how to consolidate those workflows into a clean, role-secured web application backed by a REST API and MongoDB.
+When infrastructure health metrics, incident tickets, deployment history, and application logs live in separate disconnected tools, diagnosing outages takes longer and teams miss early warning signs. CloudOps Sentinel demonstrates how to unify those four operational workflows into a single secure, maintainable, database-backed web application.
 
-## 3. Features
+## 3. Key Features
 
-- **JWT Authentication & RBAC:** Secure user registration, login, logout, bcryptjs password hashing, protected frontend/backend routes, and role-based permissions (`ADMIN` vs. `ENGINEER`).
-- **Infrastructure Management (CRUD):** Register, inspect, update, search, filter (by environment & health status), and remove simulated server nodes.
-- **Simulated Monitoring Engine:** Periodic background scheduler updates CPU, memory, disk, and network metrics, persists historical snapshots, and recalculates server health status using configurable thresholds.
-- **Automatic Incident Management:** Automatically creates `Critical` incidents when CPU/Memory/Disk exceed `90%` and **prevents duplicate unresolved incidents** for the same server and metric. Supports manual incident creation, assignment, status transitions (`Open` → `Investigating` → `Resolved`), and resolution notes.
-- **Simulated CI/CD Deployments:** Queue simulated releases that progress asynchronously (`Pending` → `Running` → `Successful` / `Failed`) with pipeline step output logs and environment/status filters.
-- **Centralized Log Management:** Searchable, filterable (level, server), sortable log explorer with detail inspection modal.
-- **Dynamic Dashboard Analytics:** All KPIs and Recharts visualizations are computed live from MongoDB (never hardcoded). Includes a manual **"Run Monitoring Tick"** button for live demos.
+- **JWT Authentication & Role-Based Access Control (RBAC):** Registration, login, logout, `bcryptjs` password hashing, protected React routes, Express JWT middleware, and strict `ADMIN` vs. `ENGINEER` authorization.
+- **Infrastructure Inventory (Full CRUD):** Register, inspect, edit, search, filter (environment & health status), paginate, and delete simulated server nodes.
+- **Simulated Monitoring Engine:** Configurable background scheduler generates realistic CPU, memory, disk, and network snapshots, stores time-series records in MongoDB, and recalculates server health status (`Healthy`, `Warning`, `Critical`, `Offline`).
+- **Automatic Incident Management (with Deduplication):** Automatically creates `Critical` incidents whenever CPU, memory, or disk crosses the critical threshold (`> 90%`) and prevents duplicate unresolved (`Open` or `Investigating`) incidents for the same server and metric. Supports manual reporting, assignment, status transitions, and resolution notes.
+- **Simulated CI/CD Deployments:** Queue simulated releases that progress asynchronously (`Pending` → `Running` → `Successful` / `Failed`) with pipeline step output logs, optional forced outcomes for demos, environment/status filters, and live polling.
+- **Centralized Log Management:** Searchable, filterable (severity level, server), timestamp-sortable log explorer with a detail inspection modal for messages and metadata.
+- **Live MongoDB-Driven Analytics:** All overview KPIs and Recharts visualizations (CPU area chart, memory area chart, deployment outcomes bar chart, incident severity donut chart) are computed dynamically from MongoDB—zero hardcoded dashboard numbers. Includes a **"Run Monitoring Tick"** button for interactive demos.
 
 ## 4. Technology Stack
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend** | React 18, Vite, JavaScript, Tailwind CSS, React Router DOM, Axios, Recharts, Lucide React |
-| **Backend** | Node.js, Express.js, JavaScript (CommonJS), Mongoose, JWT, bcryptjs, Helmet, Morgan, CORS, dotenv |
-| **Database** | MongoDB (local MongoDB or MongoDB Atlas) |
-| **Testing & Tooling** | Node.js built-in test runner (`node:test`), Postman, Git, GitHub |
+| **Frontend** | React 18, Vite 6, JavaScript (ESM), Tailwind CSS 3, React Router DOM 6, Axios, Recharts, Lucide React |
+| **Backend** | Node.js 22, Express 4, JavaScript (CommonJS), Mongoose 8, JSON Web Token (`jsonwebtoken`), `bcryptjs`, Helmet, CORS, Morgan, `dotenv` |
+| **Database** | MongoDB Atlas (cloud) or local MongoDB |
+| **Testing & Tooling** | Node.js built-in test runner (`node:test` + `node:assert`), Postman, Git, GitHub |
 
-## 5. Architecture Diagram
+## 5. System Architecture
 
 ```mermaid
-flowchart LR
-    UI["React + Vite Frontend<br/>(Tailwind + Recharts + Axios)"] -->|REST API + Bearer JWT| API["Express.js API<br/>(Helmet, CORS, Auth & RBAC)"]
-    API --> CTRL["Controllers<br/>(auth, server, deployment,<br/>incident, log, dashboard)"]
-    CTRL --> SVC["Services<br/>(monitoringService,<br/>incidentService,<br/>deploymentService)"]
-    SVC --> DB[("MongoDB<br/>(Mongoose Models)")]
-    CTRL --> DB
-    SCHED["Periodic Monitoring Timer<br/>(Simulated Telemetry)"] --> SVC
+flowchart TB
+    subgraph Client["Frontend — React + Vite (Port 5173)"]
+        UI["Pages & Recharts UI<br/>(Overview, Infrastructure, Deployments,<br/>Incidents, Logs, Settings)"]
+        CTX["AuthContext + ToastContext<br/>ProtectedRoute"]
+        AX["Axios Client<br/>(JWT Bearer Interceptor + 401 Handler)"]
+        UI --> CTX
+        UI --> AX
+    end
+
+    subgraph Server["Backend — Node.js + Express (Port 5000)"]
+        MW["Middleware Pipeline<br/>(Helmet → CORS → JSON → Morgan →<br/>authMiddleware → roleMiddleware)"]
+        RT["Express Routes<br/>(/api/auth, /servers, /deployments,<br/>/incidents, /logs, /dashboard)"]
+        CT["Controllers<br/>(Validation, HTTP Status Codes)"]
+        SV["Domain Services<br/>(monitoringService, incidentService,<br/>deploymentService)"]
+        ERR["Centralized errorHandler<br/>(CastError, 11000, Validation, JWT)"]
+        SCH["Background Interval Scheduler<br/>(Simulated Telemetry Tick)"]
+
+        MW --> RT --> CT
+        CT --> SV
+        SCH --> SV
+        CT -.->|next err| ERR
+    end
+
+    subgraph DB["Database — MongoDB Atlas / Local"]
+        M[("6 Collections<br/>User · Server · Metric<br/>Deployment · Incident · Log")]
+    end
+
+    AX -->|"REST JSON + Bearer JWT"| MW
+    CT --> M
+    SV --> M
 ```
 
-### Spring Boot → MERN Mental Model (Interview Reference)
+### Architectural Highlights
+- **Separation of Concerns:** Routes define URLs and access rules; controllers handle HTTP input/output; services encapsulate business logic and background simulations; models enforce schema validation and indexes.
+- **Testable App Factory:** Express configuration lives in `server/app.js`, separate from `server/server.js` (DB connection + HTTP listener + graceful shutdown), so routes can be tested cleanly without starting a permanent listener.
+- **Graceful Shutdown:** `SIGINT` and `SIGTERM` stop the monitoring scheduler, clear deployment simulation timers, and close the HTTP server cleanly.
 
-| Java / Spring Boot | CloudOps Sentinel (MERN) |
-| --- | --- |
-| `@RestController` + `@RequestMapping` | `server/routes/*.js` + `server/controllers/*.js` |
-| `@Service` | `server/services/*.js` |
-| `@Entity` / JPA Repository | `server/models/*.js` (Mongoose Schema & Model) |
-| `JwtAuthenticationFilter` (`OncePerRequestFilter`) | `server/middleware/authMiddleware.js` (`protect`) |
-| `@PreAuthorize("hasRole('ADMIN')")` | `server/middleware/roleMiddleware.js` (`authorize('ADMIN')`) |
-| `@RestControllerAdvice` | `server/middleware/errorMiddleware.js` (`errorHandler`) |
-| `application.properties` | `server/.env` |
+## 6. Request & Auto-Incident Flow
 
-## 6. Folder Structure
+```mermaid
+sequenceDiagram
+    actor User as Admin / Engineer
+    participant FE as React Dashboard
+    participant API as Express API
+    participant MON as monitoringService
+    participant INC as incidentService
+    participant DB as MongoDB
+
+    User->>FE: Click "Run Monitoring Tick"
+    FE->>API: POST /api/dashboard/simulate-tick (Bearer JWT)
+    API->>MON: runMonitoringCycle()
+    MON->>DB: Fetch all non-Offline servers
+    loop For each server
+        MON->>MON: Generate simulated CPU/RAM/Disk & evaluate status
+        MON->>DB: Update Server snapshot & insert Metric record
+        MON->>INC: checkAndCreateAutoIncidents(server, metrics)
+        alt Metric > 90% Critical threshold
+            INC->>DB: Find unresolved incident (server + metricType)
+            alt Already exists (Open / Investigating)
+                INC->>DB: Update latest metricValue (deduplicated)
+            else No unresolved incident
+                INC->>DB: Insert Critical Incident (isAutoGenerated: true)
+                INC->>DB: Insert ERROR Log entry
+            end
+        end
+    end
+    MON-->>API: Summary (updatedServers, incidentsCreated)
+    API-->>FE: 200 OK JSON
+    FE->>API: Refresh /dashboard/stats & /dashboard/metrics
+```
+
+## 7. Spring Boot to MERN Mental Model
+
+Designed to be easy to understand and explain for developers coming from Java/Spring Boot:
+
+| Java / Spring Boot | CloudOps Sentinel (MERN) | File Location |
+| --- | --- | --- |
+| `@RestController` + `@RequestMapping` | Express Router + Controller | `server/routes/*.js`, `server/controllers/*.js` |
+| `@Service` | Business-logic module | `server/services/*.js` |
+| `@Entity` + JpaRepository | Mongoose Schema + Model | `server/models/*.js` |
+| `OncePerRequestFilter` / `JwtFilter` | `protect` middleware | `server/middleware/authMiddleware.js` |
+| `@PreAuthorize("hasRole('ADMIN')")` | `authorize('ADMIN')` middleware | `server/middleware/roleMiddleware.js` |
+| `@RestControllerAdvice` | `errorHandler` middleware | `server/middleware/errorMiddleware.js` |
+| `application.properties` | `.env` loaded via `dotenv` | `server/.env` (ignored by Git) |
+| `@Scheduled` | `setInterval` scheduler with `.unref()` | `server/services/monitoringService.js` |
+
+## 8. Folder Structure
 
 ```text
-cloudops-sentinel/
+CloudOps_Sentinel/
+├── .gitignore                     # Ignores node_modules, .env, dist, logs
+├── README.md
 ├── server/
 │   ├── config/
-│   │   ├── db.js                  # MongoDB connection setup
-│   │   └── thresholds.js          # Configurable CPU/RAM/Disk thresholds
-│   ├── controllers/               # Request/response handlers
-│   ├── middleware/                # Auth, RBAC, 404, centralized error handler
-│   ├── models/                    # User, Server, Metric, Deployment, Incident, Log
-│   ├── routes/                    # Express route definitions
-│   ├── services/                  # Monitoring, auto-incident, deployment simulation
-│   ├── tests/                     # Unit tests (node:test)
-│   ├── utils/                     # Metric generator, ID generator, seed script
-│   ├── app.js                     # Express app configuration
-│   ├── server.js                  # Entrypoint & graceful shutdown
+│   │   ├── db.js                  # Mongoose connection + lifecycle logging
+│   │   └── thresholds.js          # Env-driven warning/critical thresholds
+│   ├── controllers/
+│   │   ├── authController.js      # Register, login, profile, user role mgmt
+│   │   ├── serverController.js    # Server CRUD + search/filter/pagination
+│   │   ├── deploymentController.js# Simulated deployments + status summaries
+│   │   ├── incidentController.js  # Manual & auto incident triage/resolution
+│   │   ├── logController.js       # Centralized log querying & ingestion
+│   │   └── dashboardController.js # Live MongoDB KPI aggregations & metrics
+│   ├── middleware/
+│   │   ├── authMiddleware.js      # JWT Bearer verification
+│   │   ├── roleMiddleware.js      # Role-based access check (403 on mismatch)
+│   │   └── errorMiddleware.js     # AppError, 404 handler, centralized errors
+│   ├── models/
+│   │   ├── User.js                # Bcrypt pre-save hook, hidden password hash
+│   │   ├── Server.js              # IPv4 validation, status & environment enums
+│   │   ├── Metric.js              # Historical time-series snapshots
+│   │   ├── Deployment.js          # Simulated CI/CD run & embedded step logs
+│   │   ├── Incident.js            # Auto/manual alerts + dedupe compound index
+│   │   └── Log.js                 # Centralized searchable logs
+│   ├── routes/                    # auth, server, deployment, incident, log, dashboard
+│   ├── services/
+│   │   ├── monitoringService.js   # Periodic simulated telemetry loop
+│   │   ├── incidentService.js     # Threshold breach auto-incident + dedupe
+│   │   └── deploymentService.js   # Async simulated pipeline state machine
+│   ├── tests/
+│   │   └── backend.test.js        # Automated unit tests (node:test)
+│   ├── utils/
+│   │   ├── generateMetrics.js     # Bounded random walk + threshold evaluators
+│   │   ├── idGenerator.js         # Prefixed entity IDs & commit hashes
+│   │   └── seedData.js            # Repeatable demo data seeder
+│   ├── app.js                     # Express app setup (middleware + routes)
+│   ├── server.js                  # Entrypoint (DB connect + listen + shutdown)
+│   ├── package.json
 │   └── .env.example
-├── client/
-│   ├── src/
-│   │   ├── components/            # Reusable badges, cards, modals, state views
-│   │   ├── context/               # AuthContext, ToastContext
-│   │   ├── layouts/               # DashboardLayout (Sidebar + Topbar)
-│   │   ├── pages/                 # Login, Register, Overview, Infrastructure, etc.
-│   │   ├── services/              # Axios instance + JWT interceptor
-│   │   ├── utils/                 # Formatting & color helpers
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   └── .env.example
-└── README.md
+└── client/
+    ├── src/
+    │   ├── components/            # StatusBadge, StatCard, Modal, StateViews, ProtectedRoute
+    │   ├── context/               # AuthContext, ToastContext
+    │   ├── layouts/               # DashboardLayout (Sidebar, Topbar, Alerts Bell)
+    │   ├── pages/
+    │   │   ├── LoginPage.jsx
+    │   │   ├── RegisterPage.jsx
+    │   │   ├── OverviewPage.jsx
+    │   │   ├── InfrastructurePage.jsx
+    │   │   ├── ServerDetailPage.jsx
+    │   │   ├── DeploymentsPage.jsx
+    │   │   ├── IncidentsPage.jsx
+    │   │   ├── LogsPage.jsx
+    │   │   └── SettingsPage.jsx
+    │   ├── services/
+    │   │   └── api.js             # Axios instance + JWT interceptor
+    │   ├── utils/
+    │   │   └── formatters.js      # Date, duration, utilization color helpers
+    │   ├── App.jsx                # React Router configuration
+    │   ├── main.jsx
+    │   └── index.css              # Tailwind dark theme utility classes
+    ├── index.html
+    ├── tailwind.config.js
+    ├── vite.config.js             # Dev proxy (/api -> http://localhost:5000)
+    ├── package.json
+    └── .env.example
 ```
 
-## 7. Database Design
+## 9. Database Design & ER Diagram
 
-- **User:** `name`, `email` (unique), `password` (bcrypt-hashed, `select: false`), `role` (`ADMIN` | `ENGINEER`), `jobTitle`, `isActive`
-- **Server:** `serverId` (unique), `name`, `hostname`, `ipAddress` (IPv4 validated), `os`, `environment`, `region`, `cpuUtilization`, `memoryUtilization`, `diskUtilization`, `status`, `availability`, `isSimulated`, `lastCheckedAt`, `createdBy` → `User`
-- **Metric:** `server` → `Server`, `cpuUtilization`, `memoryUtilization`, `diskUtilization`, `networkInMbps`, `networkOutMbps`, `isSimulated`, `recordedAt` (compound index: `{ server: 1, recordedAt: -1 }`)
-- **Deployment:** `deploymentId` (unique), `appName`, `environment`, `version`, `branch`, `commitId`, `status`, `targetServer` → `Server`, `initiatedBy` → `User`, `logs[]`, `isSimulated`, `startTime`, `completionTime`
-- **Incident:** `incidentId` (unique), `title`, `description`, `server` → `Server`, `metricType`, `metricValue`, `thresholdValue`, `severity`, `status`, `assignedTo` → `User`, `createdBy` → `User`, `isAutoGenerated`, `resolutionNotes`, `resolvedAt` (compound index: `{ server: 1, metricType: 1, status: 1 }`)
-- **Log:** `timestamp`, `server` → `Server`, `serverName`, `appName`, `level`, `message`, `source`, `metadata`, `isSimulated`
+```mermaid
+erDiagram
+    USER ||--o{ SERVER : "createdBy"
+    USER ||--o{ DEPLOYMENT : "initiatedBy"
+    USER ||--o{ INCIDENT : "assignedTo / createdBy"
+    SERVER ||--o{ METRIC : "has time-series"
+    SERVER ||--o{ DEPLOYMENT : "targetServer"
+    SERVER ||--o{ INCIDENT : "affected server"
+    SERVER ||--o{ LOG : "emits"
 
-## 8. API Documentation
+    USER {
+        ObjectId _id PK
+        string name
+        string email UK
+        string password "bcrypt hash (select: false)"
+        string role "ADMIN | ENGINEER"
+        string jobTitle
+        boolean isActive
+    }
+    SERVER {
+        ObjectId _id PK
+        string serverId UK
+        string name
+        string hostname
+        string ipAddress "IPv4 validated"
+        string os
+        string environment "Development | Testing | Production"
+        number cpuUtilization "0-100"
+        number memoryUtilization "0-100"
+        number diskUtilization "0-100"
+        string status "Healthy | Warning | Critical | Offline"
+        number availability
+        boolean isSimulated
+    }
+    METRIC {
+        ObjectId _id PK
+        ObjectId server FK
+        number cpuUtilization
+        number memoryUtilization
+        number diskUtilization
+        number networkInMbps
+        number networkOutMbps
+        date recordedAt
+    }
+    DEPLOYMENT {
+        ObjectId _id PK
+        string deploymentId UK
+        string appName
+        string environment
+        string version
+        string branch
+        string commitId
+        string status "Pending | Running | Successful | Failed"
+        array logs "step + message + timestamp"
+        date startTime
+        date completionTime
+    }
+    INCIDENT {
+        ObjectId _id PK
+        string incidentId UK
+        string title
+        string description
+        ObjectId server FK
+        string metricType "CPU | Memory | Disk | Availability | Manual"
+        number metricValue
+        number thresholdValue
+        string severity "Low | Medium | High | Critical"
+        string status "Open | Investigating | Resolved"
+        boolean isAutoGenerated
+        date resolvedAt
+    }
+    LOG {
+        ObjectId _id PK
+        date timestamp
+        ObjectId server FK
+        string serverName
+        string appName
+        string level "INFO | WARNING | ERROR | DEBUG"
+        string message
+        string source
+    }
+```
 
-Base URL: `http://localhost:5000/api`
+### Key Indexes
+- `Metric`: `{ server: 1, recordedAt: -1 }` — optimizes server detail and time-series chart queries.
+- `Incident`: `{ server: 1, metricType: 1, status: 1 }` — accelerates auto-incident deduplication checks.
+- `Server`: `{ environment: 1, status: 1 }` — speeds up filtered inventory views.
+- `Deployment`: `{ environment: 1, status: 1, createdAt: -1 }` — fast deployment history filtering.
+- `Log`: `{ level: 1, timestamp: -1 }` and text index on `{ message, appName }`.
+
+## 10. Security & RBAC Model
+
+- **Password Storage:** `bcryptjs` with salt rounds (`10`) in Mongoose `pre('save')`. `password` uses `select: false` and is stripped in `toJSON` / `toObject` transforms so hashes are never returned in API responses.
+- **No Hardcoded Secrets:** `JWT_SECRET` and `MONGO_URI` are read exclusively from environment variables (`server/.env`). `.gitignore` excludes all `.env` files.
+- **Privilege Escalation Prevention:** Self-registration (`POST /api/auth/register`) always assigns `role: 'ENGINEER'`, ignoring any client-supplied role field.
+- **Self-Lockout Prevention:** Admins cannot deactivate or demote their own active account.
+- **HTTP Hardening:** `helmet()` security headers, restricted CORS origin (`CLIENT_URL`), 1 MB JSON body limit.
+
+| Capability | `ADMIN` | `ENGINEER` |
+| --- | :---: | :---: |
+| View dashboard, servers, deployments, incidents & logs | Yes | Yes |
+| Trigger simulated monitoring tick | Yes | Yes |
+| Create simulated deployments | Yes | Yes |
+| Create, assign, update & resolve incidents | Yes | Yes |
+| Register, update & delete servers | Yes | No (`403`) |
+| Delete incidents | Yes | No (`403`) |
+| Manage user roles & account status | Yes | No (`403`) |
+
+## 11. REST API Documentation
+
+Base URL: `http://localhost:5000/api`  
+All protected endpoints require header: `Authorization: Bearer <jwt_token>`
 
 | Module | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- | --- |
-| Health | GET | `/health` | Public | API health check |
-| Auth | POST | `/auth/register` | Public | Register a new `ENGINEER` account |
-| Auth | POST | `/auth/login` | Public | Authenticate & receive JWT token |
-| Auth | GET | `/auth/me` | Auth | Get current logged-in user profile |
-| Auth | GET | `/auth/users` | Auth | List users (for assignment / admin view) |
-| Auth | PUT | `/auth/users/:id/role` | ADMIN | Update user role or active status |
-| Servers | GET | `/servers` | Auth | List/search/filter/paginate servers |
-| Servers | POST | `/servers` | ADMIN | Register a new simulated server |
-| Servers | GET | `/servers/:id` | Auth | Server details + recent metrics, incidents, logs |
-| Servers | PUT | `/servers/:id` | ADMIN | Update server & re-evaluate health/incidents |
-| Servers | DELETE | `/servers/:id` | ADMIN | Remove server and its metrics/incidents |
-| Deployments | GET | `/deployments` | Auth | List/filter simulated deployments + summary |
-| Deployments | POST | `/deployments` | Auth | Trigger a new simulated deployment |
-| Deployments | GET | `/deployments/:id` | Auth | Deployment details & simulated step logs |
-| Incidents | GET | `/incidents` | Auth | List/search/filter incidents |
-| Incidents | POST | `/incidents` | Auth | Manually create an incident |
-| Incidents | PUT | `/incidents/:id` | Auth | Update status, severity, assignee, notes |
-| Incidents | DELETE | `/incidents/:id` | ADMIN | Delete an incident |
-| Logs | GET | `/logs` | Auth | Search, filter, sort centralized logs |
-| Logs | POST | `/logs` | Auth | Create a structured log entry |
-| Dashboard | GET | `/dashboard/stats` | Auth | Live MongoDB-aggregated KPIs & chart series |
-| Dashboard | GET | `/dashboard/metrics` | Auth | Time-series CPU/RAM/Disk utilization |
-| Dashboard | POST | `/dashboard/simulate-tick` | Auth | Trigger one simulated monitoring cycle now |
+| **Health** | `GET` | `/health` | Public | API status & simulation mode check |
+| **Auth** | `POST` | `/auth/register` | Public | Register a new `ENGINEER` account |
+| **Auth** | `POST` | `/auth/login` | Public | Authenticate & receive JWT token |
+| **Auth** | `GET` | `/auth/me` | Auth | Get currently authenticated user |
+| **Auth** | `GET` | `/auth/users` | Auth | List users (for assignment / admin view) |
+| **Auth** | `PUT` | `/auth/users/:id/role` | `ADMIN` | Update user role or active flag |
+| **Servers** | `GET` | `/servers` | Auth | List servers (`?search=&environment=&status=&page=&limit=`) |
+| **Servers** | `POST` | `/servers` | `ADMIN` | Register a server & trigger threshold evaluation |
+| **Servers** | `GET` | `/servers/:id` | Auth | Server details with recent metrics, incidents & logs |
+| **Servers** | `PUT` | `/servers/:id` | `ADMIN` | Update server details or simulated metrics |
+| **Servers** | `DELETE` | `/servers/:id` | `ADMIN` | Delete server and its associated metrics/incidents |
+| **Deployments** | `GET` | `/deployments` | Auth | List deployments (`?environment=&status=&search=`) + summary |
+| **Deployments** | `POST` | `/deployments` | Auth | Trigger simulated deployment lifecycle |
+| **Deployments** | `GET` | `/deployments/:id` | Auth | Deployment details & pipeline step output |
+| **Incidents** | `GET` | `/incidents` | Auth | List incidents (`?severity=&status=&server=&search=`) |
+| **Incidents** | `POST` | `/incidents` | Auth | Manually create an incident |
+| **Incidents** | `PUT` | `/incidents/:id` | Auth | Update status, severity, assignee, or resolution notes |
+| **Incidents** | `DELETE` | `/incidents/:id` | `ADMIN` | Delete an incident |
+| **Logs** | `GET` | `/logs` | Auth | Search/filter/sort logs (`?level=&server=&search=&sort=`) |
+| **Logs** | `POST` | `/logs` | Auth | Ingest a structured log entry |
+| **Dashboard** | `GET` | `/dashboard/stats` | Auth | Live MongoDB-computed KPIs, distributions & thresholds |
+| **Dashboard** | `GET` | `/dashboard/metrics` | Auth | Time-series CPU/RAM/Disk data (`?serverId=&limit=`) |
+| **Dashboard** | `POST` | `/dashboard/simulate-tick` | Auth | Run one simulated monitoring cycle on demand |
 
-## 9. Installation Instructions
+### Standard Error Responses
+| HTTP Code | Cause |
+| --- | --- |
+| `400` | Missing/invalid fields, Mongoose validation failure, malformed JSON, or invalid MongoDB `ObjectId` |
+| `401` | Missing, invalid, or expired JWT token; invalid login credentials |
+| `403` | Authenticated user lacks required role (`ENGINEER` accessing `ADMIN` endpoint) |
+| `404` | Resource or API route not found |
+| `409` | Duplicate unique record (e.g., email or `serverId`) |
+
+## 12. Installation & Environment Setup
 
 ```bash
 # 1. Clone the repository
-git clone <your-repo-url>
-cd cloudops-sentinel
+git clone https://github.com/jspch3/CloudOps_Sentinel.git
+cd CloudOps_Sentinel
 
 # 2. Install backend dependencies
 cd server
@@ -142,94 +392,133 @@ cd ../client
 npm install
 ```
 
-> **Windows PowerShell Tip:** If running `npm` fails with an Execution Policy error on `npm.ps1`, use `npm.cmd` instead.
+> **Windows PowerShell note:** If PowerShell blocks `npm.ps1` due to execution policy, use `npm.cmd` instead of `npm`.
 
-## 10. Environment Variable Setup
+### Configure Environment Variables
 
-Create `server/.env` from `server/.env.example`:
+Copy `server/.env.example` to `server/.env`:
 
 ```bash
 cd server
-cp .env.example .env
+cp .env.example .env    # PowerShell: Copy-Item .env.example .env
 ```
 
-Update at least these values in `server/.env`:
-- `MONGO_URI` — Your local MongoDB URI (e.g., `mongodb://127.0.0.1:27017/cloudops_sentinel`) or MongoDB Atlas connection string.
-- `JWT_SECRET` — A strong random secret string (do **not** commit `.env`).
-- `CLIENT_URL` — `http://localhost:5173` (default Vite origin).
-
-Optionally copy `client/.env.example` to `client/.env` if your backend runs on a non-default URL.
-
-## 11. Execution Instructions
+Generate a strong `JWT_SECRET`:
 
 ```bash
-# 1. Seed MongoDB with sample demonstration data (9 servers, 12 deployments, 9 incidents, 24 logs, 96 metrics)
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Fill in `server/.env`:
+
+```env
+PORT=5000
+NODE_ENV=development
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster-host>/cloudops_sentinel?retryWrites=true&w=majority
+JWT_SECRET=<your-generated-96-char-hex-secret>
+JWT_EXPIRES_IN=1d
+CLIENT_URL=http://localhost:5173
+MONITORING_ENABLED=true
+MONITORING_INTERVAL_MS=30000
+THRESHOLD_CPU_WARNING=75
+THRESHOLD_CPU_CRITICAL=90
+THRESHOLD_MEMORY_WARNING=75
+THRESHOLD_MEMORY_CRITICAL=90
+THRESHOLD_DISK_WARNING=80
+THRESHOLD_DISK_CRITICAL=90
+```
+
+Optionally copy `client/.env.example` to `client/.env` if deploying frontend and backend separately (`VITE_API_URL=https://your-api-domain/api`).
+
+## 13. Running the Application
+
+```bash
+# 1. Seed MongoDB with sample data (2 users, 9 servers, 96 metrics, 12 deployments, 9 incidents, 24 logs)
 cd server
 npm run seed
 
-# 2. Start backend API (port 5000)
+# 2. Start backend API (http://localhost:5000)
 npm run dev
 
-# 3. In a second terminal, start React frontend (port 5173)
+# 3. In a second terminal, start React frontend (http://localhost:5173)
 cd client
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open **http://localhost:5173** in your browser.
 
-## 12. Demo Credentials
+## 14. Demo Credentials
 
-Created by `npm run seed` inside the `server/` directory (override via `DEMO_ADMIN_PASSWORD` / `DEMO_ENGINEER_PASSWORD` in `.env` if desired):
+Seeded by `npm run seed` (fictional local demo accounts; override with `DEMO_ADMIN_PASSWORD` / `DEMO_ENGINEER_PASSWORD` in `.env` if needed):
 
 | Role | Email | Password |
 | --- | --- | --- |
 | **ADMIN** | `admin@cloudops.local` | `Admin@1234` |
 | **ENGINEER** | `engineer@cloudops.local` | `Engineer@1234` |
 
-## 13. Screenshots
+## 15. Screenshots
 
-_Add screenshots of your running application before submitting:_
-- Login screen
-- Overview dashboard with Recharts analytics
-- Infrastructure inventory & Server Detail view
-- Simulated Deployments modal & pipeline output
-- Incidents management & automatic `AUTO` alert badge
-- Centralized Logs explorer
+_Capture and add screenshots of the running application here before final submission:_
 
-## 14. Testing Procedures
+- Login Page (with simulation notice & demo quick-fill)
+- Overview Dashboard (6 KPI cards + 4 Recharts charts)
+- Infrastructure Inventory & Server Detail Page
+- Simulated Deployments Table & Pipeline Log Modal
+- Incident Management (`AUTO` badge, assignment & resolution)
+- Centralized Logs Explorer & Detail Modal
+- Settings & RBAC Permissions Matrix
+
+## 16. Testing & Verification Procedures
 
 ### Automated Unit Tests
 ```bash
 cd server
 npm test
 ```
-Tests verify threshold evaluation, critical breach detection, bounded metric simulation, ID generation, RBAC `authorize` middleware, and centralized `errorHandler` status mapping.
+Verified **7/7 passing** with Node.js built-in test runner:
+- `clamp` bounds & rounding
+- `evaluateServerStatus` threshold boundaries (`75`, `76`, `90`, `91`, `Offline`)
+- `detectCriticalBreaches` single & multiple simultaneous metric breaches
+- `generateSimulatedMetrics` bounds & `isSimulated: true`
+- `idGenerator` prefixed entity IDs & commit hashes
+- `authorize` RBAC middleware (`401`, `403`, pass-through)
+- `errorHandler` status mapping (`CastError` → `400`, duplicate key `11000` → `409`, `AppError`)
 
-### Manual End-to-End Checklist (UI + Postman)
-1. Register a new account via `/register` and confirm role defaults to `ENGINEER`.
-2. Attempt login with invalid password → expect HTTP `401`.
-3. Call `GET /api/servers` without Bearer token → expect HTTP `401`.
-4. Log in as `ADMIN` and register a server with CPU `94%` → verify HTTP `201`, status `Critical`, and auto-created incident.
-5. Trigger **"Run Monitoring Tick"** → confirm metrics update and no duplicate unresolved incident is created for the same server/metric.
-6. Log in as `ENGINEER` and try `DELETE /api/servers/:id` → expect HTTP `403`.
-7. Trigger a simulated deployment → observe `Pending` → `Running` → `Successful` / `Failed`.
-8. Resolve an incident and verify `resolvedAt` timestamp and dashboard count updates.
-9. Verify invalid MongoDB ID (e.g., `GET /api/servers/invalid-id`) → expect HTTP `400`.
+### Live End-to-End API Verification (MongoDB Atlas)
+Verified against a live MongoDB Atlas cluster after running `npm run seed`:
+- `POST /api/auth/login` (wrong password) → `401`
+- `POST /api/auth/login` (`ADMIN`) → `200`, password hash excluded
+- `POST /api/auth/login` (`ENGINEER`) → `200`
+- `GET /api/servers` (no token) → `401`
+- `GET /api/servers/invalid-id` → `400`
+- `DELETE /api/servers/:id` (`ENGINEER`) → `403`
+- `GET /api/dashboard/stats` → `200` (computed live from MongoDB)
+- `GET /api/dashboard/metrics` → `200` (`12` time-series points)
+- `GET /api/servers`, `/deployments`, `/incidents`, `/logs` → `200` (`9`, `12`, `9`, `24` records)
+- Frontend production build (`client`: `npm run build`) → succeeded (`2074 modules transformed`)
 
-## 15. Known Limitations
+### Suggested Postman Workflow
+1. Call `POST /api/auth/login` as `ADMIN`, copy `token`.
+2. Call `POST /api/servers` with `cpuUtilization: 94` → verify `status: "Critical"` and an auto-created incident in `GET /api/incidents`.
+3. Call `POST /api/dashboard/simulate-tick` → verify metrics update without creating duplicate unresolved incidents for the same server/metric.
+4. Call `POST /api/deployments` with `simulatedOutcome: "Failed"` → poll `GET /api/deployments/:id` after 6 seconds to observe `Failed` + rollback log.
+5. Call `PUT /api/incidents/:id` with `status: "Resolved"` → verify `resolvedAt` is populated and dashboard `active` count decrements.
 
-- **Simulation Only:** No live cloud provider SDKs, SSH/agent telemetry, or real CI/CD runners are connected.
-- **Polling Instead of WebSockets:** The frontend refreshes overview stats and active deployments via HTTP polling rather than Socket.io.
-- **MongoDB Required Locally or via Atlas:** This environment does not include a pre-installed local MongoDB daemon, so `MONGO_URI` must be pointed to your own local MongoDB or Atlas cluster to seed and run full end-to-end persistence tests.
-- **In-Process Timers:** Deployment simulation timers live in Node.js memory and clear on server restart.
+## 17. Known Limitations & Troubleshooting
 
-## 16. Future Improvements
+- **Simulation Only:** No live cloud agents, SSH telemetry, Kubernetes integration, or real CI/CD runners are connected.
+- **Polling Instead of WebSockets:** The UI refreshes active deployments and overview analytics via HTTP polling rather than Socket.io.
+- **In-Process Deployment Timers:** Simulated deployment state transitions run in Node.js memory and clear if the server restarts mid-run.
+- **ISP DNS SRV Issue (`querySrv EBADRESP`):** Some local/ISP DNS resolvers fail SRV lookups for `mongodb+srv://` URLs on Windows. If you encounter `querySrv EBADRESP`, either switch your network DNS to `8.8.8.8` / `1.1.1.1`, or resolve the cluster's shard hostnames via `nslookup -type=SRV _mongodb._tcp.<cluster-host> 8.8.8.8` and use the standard `mongodb://` replica-set URI in `server/.env`.
 
-- Real-time updates via WebSockets (Socket.io) instead of HTTP polling.
-- Automated integration test suite with `supertest` and `mongodb-memory-server`.
-- Prometheus/OpenTelemetry exporter compatibility for real agent ingestion.
-- Email/Slack webhook notifications on `Critical` incident creation.
+## 18. Future Improvements
+
+- Real-time push updates via WebSockets (Socket.io).
+- Automated API integration tests using `supertest` and `mongodb-memory-server` in GitHub Actions CI.
+- Code-splitting the React bundle via dynamic `import()` for faster initial load.
 - Export logs and incident reports to CSV/JSON.
+- Email/Slack webhook notifications on `Critical` incident creation.
+- Prometheus/OpenTelemetry ingestion adapter for optional real telemetry.
 
 ---
 
