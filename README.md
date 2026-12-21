@@ -34,7 +34,8 @@
 16. [Testing & Verification Procedures](#16-testing--verification-procedures)
 17. [Known Limitations & Troubleshooting](#17-known-limitations--troubleshooting)
 18. [Future Improvements](#18-future-improvements)
-19. [AI Development Tool – Code0 Usage Experience](#ai-development-tool--code0-usage-experience)
+19. [Team Members](#19-team-members)
+20. [AI Development Tool – Code0 Usage Experience](#ai-development-tool--code0-usage-experience)
 
 ---
 
@@ -519,6 +520,13 @@ Verified against a live MongoDB Atlas cluster after running `npm run seed`:
 - Export logs and incident reports to CSV/JSON.
 - Email/Slack webhook notifications on `Critical` incident creation.
 - Prometheus/OpenTelemetry ingestion adapter for optional real telemetry.
+
+## 19. Team Members
+
+| Developer | GitHub | Modules & Contributions |
+| --- | --- | --- |
+| **Surya** | [`@jspch3`](https://github.com/jspch3) | Core MERN architecture, cloud cost monitoring (`GET /api/dashboard/costs`, `costCalculator.js`), safe regex search escaping, offline server handling, API rate limiting, MongoDB TTL indexes, Docker/nginx/docker-compose setup, enriched health check, and GitHub Actions CI workflow. |
+| **Manasa** | [`@manasachinta7777`](https://github.com/manasachinta7777) | Incident metric recovery logging (`checkAndLogRecoveries`), active alerts API (`GET /api/incidents/alerts`) and upgraded notification bell (critical incidents + warning servers), MTTR & auto/manual incident analytics (`incidentMetrics.js`, `IncidentsPage.jsx`), unit tests (`incidents.test.js`), cloud cost dashboard widget (`CostSummaryCard.jsx`), CSV/JSON export utility (`exportData.js`), and route code-splitting (`App.jsx`). |
 
 ---
 

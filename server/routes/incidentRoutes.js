@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   getIncidents,
+  getActiveAlerts,
   createIncident,
   updateIncident,
   deleteIncident,
@@ -12,6 +13,7 @@ const router = express.Router();
 
 router.use(protect);
 
+router.get('/alerts', getActiveAlerts);
 router.route('/').get(getIncidents).post(createIncident);
 router
   .route('/:id')
