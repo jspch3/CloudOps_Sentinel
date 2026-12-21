@@ -9,6 +9,7 @@ const Deployment = require('../models/Deployment');
 const Incident = require('../models/Incident');
 const Log = require('../models/Log');
 const { evaluateServerStatus, clamp } = require('../utils/generateMetrics');
+const { inferInstanceType, estimateServerMonthlyCost } = require('../utils/costCalculator');
 
 /**
  * Seeds MongoDB with fictional demonstration data for CloudOps Sentinel.
@@ -175,9 +176,18 @@ const seedDatabase = async () => {
   const servers = await Server.insertMany(
     serverDefinitions.map((def) => {
       const { isOffline, ...rest } = def;
+      const computedStatus = evaluateServerStatus({ ...rest, isOffline });
+      const instanceType = rest.instanceType || inferInstanceType(rest.environment);
       return {
         ...rest,
-        status: evaluateServerStatus({ ...rest, isOffline }),
+        instanceType,
+        estimatedMonthlyCost: estimateServerMonthlyCost({
+          instanceType,
+          environment: rest.environment,
+          region: rest.region,
+          status: computedStatus,
+        }),
+        status: computedStatus,
         isSimulated: true,
         lastCheckedAt: new Date(),
         createdBy: admin._id,

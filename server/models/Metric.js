@@ -47,7 +47,6 @@ const metricSchema = new mongoose.Schema(
     recordedAt: {
       type: Date,
       default: Date.now,
-      index: true,
     },
   },
   {
@@ -62,5 +61,11 @@ const metricSchema = new mongoose.Schema(
 
 // Compound index speeds up per-server historical chart queries
 metricSchema.index({ server: 1, recordedAt: -1 });
+
+// Optional TTL retention index so historical metrics do not grow unbounded
+const metricRetentionDays = Number(process.env.METRIC_RETENTION_DAYS) || 30;
+if (metricRetentionDays > 0) {
+  metricSchema.index({ recordedAt: 1 }, { expireAfterSeconds: metricRetentionDays * 86400 });
+}
 
 module.exports = mongoose.model('Metric', metricSchema);
