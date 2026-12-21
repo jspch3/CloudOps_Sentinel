@@ -1,6 +1,7 @@
 const Log = require('../models/Log');
 const Server = require('../models/Server');
 const { AppError } = require('../middleware/errorMiddleware');
+const { buildSafeSearchRegex } = require('../utils/escapeRegex');
 
 /**
  * GET /api/logs
@@ -25,7 +26,7 @@ const getLogs = async (req, res, next) => {
     if (source && source !== 'All') filter.source = source;
 
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = buildSafeSearchRegex(search);
       filter.$or = [{ message: regex }, { appName: regex }, { serverName: regex }];
     }
 

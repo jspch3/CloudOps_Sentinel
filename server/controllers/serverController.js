@@ -5,6 +5,8 @@ const Log = require('../models/Log');
 const { AppError } = require('../middleware/errorMiddleware');
 const { generateEntityId } = require('../utils/idGenerator');
 const { evaluateServerStatus } = require('../utils/generateMetrics');
+const { buildSafeSearchRegex } = require('../utils/escapeRegex');
+const { inferInstanceType, estimateServerMonthlyCost } = require('../utils/costCalculator');
 const { checkAndCreateAutoIncidents } = require('../services/incidentService');
 
 /**
@@ -25,7 +27,7 @@ const getServers = async (req, res, next) => {
     }
 
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = buildSafeSearchRegex(search);
       filter.$or = [
         { name: regex },
         { serverId: regex },
@@ -74,6 +76,7 @@ const createServer = async (req, res, next) => {
       os,
       environment,
       region,
+      instanceType,
       cpuUtilization = 35,
       memoryUtilization = 45,
       diskUtilization = 40,
@@ -95,6 +98,15 @@ const createServer = async (req, res, next) => {
     const computedStatus =
       status === 'Offline' ? 'Offline' : evaluateServerStatus({ ...metrics, isOffline: false });
 
+    const resolvedRegion = region ? String(region).trim() : 'ap-south-1';
+    const resolvedTier = instanceType || inferInstanceType(environment);
+    const estimatedMonthlyCost = estimateServerMonthlyCost({
+      instanceType: resolvedTier,
+      environment,
+      region: resolvedRegion,
+      status: computedStatus,
+    });
+
     const server = await Server.create({
       serverId: serverId ? String(serverId).trim().toUpperCase() : generateEntityId('SRV'),
       name: String(name).trim(),
@@ -102,7 +114,9 @@ const createServer = async (req, res, next) => {
       ipAddress: String(ipAddress).trim(),
       os: String(os).trim(),
       environment,
-      region: region ? String(region).trim() : 'ap-south-1',
+      region: resolvedRegion,
+      instanceType: resolvedTier,
+      estimatedMonthlyCost,
       ...metrics,
       status: computedStatus,
       availability: computedStatus === 'Offline' ? 0 : 99.9,
@@ -196,6 +210,7 @@ const updateServer = async (req, res, next) => {
       'os',
       'environment',
       'region',
+      'instanceType',
       'cpuUtilization',
       'memoryUtilization',
       'diskUtilization',
@@ -209,12 +224,20 @@ const updateServer = async (req, res, next) => {
       }
     }
 
-    const isOffline = req.body.status === 'Offline';
+    // Preserve Offline state unless status is explicitly changed away from Offline
+    const isOffline =
+      req.body.status !== undefined ? req.body.status === 'Offline' : server.status === 'Offline';
     server.status = evaluateServerStatus({
       cpuUtilization: server.cpuUtilization,
       memoryUtilization: server.memoryUtilization,
       diskUtilization: server.diskUtilization,
       isOffline,
+    });
+    server.estimatedMonthlyCost = estimateServerMonthlyCost({
+      instanceType: server.instanceType || inferInstanceType(server.environment),
+      environment: server.environment,
+      region: server.region,
+      status: server.status,
     });
     server.lastCheckedAt = new Date();
 

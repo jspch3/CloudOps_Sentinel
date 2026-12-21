@@ -3,6 +3,7 @@ const Server = require('../models/Server');
 const User = require('../models/User');
 const Log = require('../models/Log');
 const { AppError } = require('../middleware/errorMiddleware');
+const { buildSafeSearchRegex } = require('../utils/escapeRegex');
 const { generateEntityId } = require('../utils/idGenerator');
 
 /**
@@ -18,7 +19,7 @@ const getIncidents = async (req, res, next) => {
     if (server && server !== 'All') filter.server = server;
 
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = buildSafeSearchRegex(search);
       filter.$or = [{ incidentId: regex }, { title: regex }, { description: regex }];
     }
 
