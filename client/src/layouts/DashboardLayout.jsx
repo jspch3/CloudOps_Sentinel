@@ -34,15 +34,29 @@ const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
-  const [activeAlerts, setActiveAlerts] = useState([]);
+  const [activeIncidents, setActiveIncidents] = useState([]);
+  const [warningServers, setWarningServers] = useState([]);
+  const [alertCounts, setAlertCounts] = useState({ critical: 0, warning: 0, total: 0 });
 
-  // Load recent open/investigating incidents for the notification bell
+  // Load active incidents and warning servers for the notification bell
   useEffect(() => {
     let active = true;
     const fetchAlerts = async () => {
       try {
-        const res = await api.get('/incidents', { params: { status: 'Open', limit: 5 } });
-        if (active) setActiveAlerts(res.data.data || []);
+        const res = await api.get('/incidents/alerts');
+        const payload = res.data.data || {};
+        if (active) {
+          const nextIncidents = payload.activeIncidents || [];
+          const nextWarnings = payload.warningServers || [];
+          const nextCounts = payload.counts || {
+            critical: nextIncidents.length,
+            warning: nextWarnings.length,
+            total: nextIncidents.length + nextWarnings.length,
+          };
+          setActiveIncidents(nextIncidents);
+          setWarningServers(nextWarnings);
+          setAlertCounts(nextCounts);
+        }
       } catch {
         // Ignore silent notification polling error
       }
@@ -106,9 +120,9 @@ const DashboardLayout = () => {
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span>{label}</span>
-              {label === 'Incidents' && activeAlerts.length > 0 && (
+              {label === 'Incidents' && alertCounts.critical > 0 && (
                 <span className="ml-auto rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-semibold text-red-300">
-                  {activeAlerts.length}
+                  {alertCounts.critical}
                 </span>
               )}
             </NavLink>
@@ -203,12 +217,12 @@ const DashboardLayout = () => {
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
                 className="relative rounded-lg border border-borderline bg-elevated p-2 text-slate-300 transition hover:border-slate-500 hover:text-white"
-                aria-label="View open incident alerts"
+                aria-label="View active alerts"
               >
                 <Bell className="h-4 w-4" />
-                {activeAlerts.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                    {activeAlerts.length}
+                {alertCounts.total > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                    {alertCounts.total > 99 ? '99+' : alertCounts.total}
                   </span>
                 )}
               </button>
@@ -217,7 +231,7 @@ const DashboardLayout = () => {
                 <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-borderline bg-card shadow-2xl">
                   <div className="flex items-center justify-between border-b border-borderline px-4 py-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                      Open Incidents
+                      Active Alerts ({alertCounts.total})
                     </span>
                     <button
                       type="button"
@@ -227,36 +241,94 @@ const DashboardLayout = () => {
                       }}
                       className="text-xs text-blue-400 hover:underline"
                     >
-                      View all
+                      View incidents
                     </button>
                   </div>
-                  <div className="max-h-72 divide-y divide-borderline overflow-y-auto">
-                    {activeAlerts.length === 0 ? (
+                  <div className="max-h-80 overflow-y-auto">
+                    {alertCounts.total === 0 ? (
                       <p className="px-4 py-6 text-center text-xs text-slate-400">
-                        No open incidents right now.
+                        No active incidents or warning servers right now.
                       </p>
                     ) : (
-                      activeAlerts.map((inc) => (
-                        <button
-                          key={inc._id}
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            navigate('/incidents');
-                          }}
-                          className="block w-full px-4 py-3 text-left transition hover:bg-elevated"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] text-slate-400">
-                              {inc.incidentId}
-                            </span>
-                            <StatusBadge value={inc.severity} />
+                      <>
+                        {activeIncidents.length > 0 && (
+                          <div>
+                            <div className="border-b border-borderline bg-surface/60 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-red-300">
+                              Critical Incidents ({alertCounts.critical})
+                            </div>
+                            <div className="divide-y divide-borderline">
+                              {activeIncidents.map((inc) => (
+                                <button
+                                  key={inc._id}
+                                  type="button"
+                                  onClick={() => {
+                                    setNotifOpen(false);
+                                    navigate('/incidents');
+                                  }}
+                                  className="block w-full px-4 py-2.5 text-left transition hover:bg-elevated"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-mono text-[11px] text-slate-400">
+                                      {inc.incidentId}
+                                    </span>
+                                    <StatusBadge value={inc.severity} />
+                                  </div>
+                                  <p className="mt-1 truncate text-xs font-medium text-slate-200">
+                                    {inc.title}
+                                  </p>
+                                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                    {inc.server?.name || 'Unknown server'} · {inc.status}
+                                  </p>
+                                </button>
+                              ))}
+                            </div>
                           </div>
-                          <p className="mt-1 truncate text-xs font-medium text-slate-200">
-                            {inc.title}
-                          </p>
-                        </button>
-                      ))
+                        )}
+
+                        {warningServers.length > 0 && (
+                          <div>
+                            <div className="flex items-center justify-between border-y border-borderline bg-surface/60 px-4 py-1.5">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                                Warning Servers ({alertCounts.warning})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNotifOpen(false);
+                                  navigate('/infrastructure?status=Warning');
+                                }}
+                                className="text-[10px] text-amber-300 hover:underline"
+                              >
+                                View all
+                              </button>
+                            </div>
+                            <div className="divide-y divide-borderline">
+                              {warningServers.map((srv) => (
+                                <button
+                                  key={srv._id}
+                                  type="button"
+                                  onClick={() => {
+                                    setNotifOpen(false);
+                                    navigate(`/infrastructure/${srv._id}`);
+                                  }}
+                                  className="block w-full px-4 py-2.5 text-left transition hover:bg-elevated"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="truncate text-xs font-medium text-slate-200">
+                                      {srv.name}
+                                    </span>
+                                    <StatusBadge value={srv.status} showDot />
+                                  </div>
+                                  <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                                    CPU {srv.cpuUtilization}% · RAM {srv.memoryUtilization}% · Disk{' '}
+                                    {srv.diskUtilization}%
+                                  </p>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
