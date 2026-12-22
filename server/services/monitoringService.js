@@ -3,7 +3,7 @@ const Metric = require('../models/Metric');
 const Log = require('../models/Log');
 const { getMonitoringIntervalMs } = require('../config/thresholds');
 const { generateSimulatedMetrics, evaluateServerStatus } = require('../utils/generateMetrics');
-const { checkAndCreateAutoIncidents } = require('./incidentService');
+const { checkAndCreateAutoIncidents, checkAndLogRecoveries } = require('./incidentService');
 
 let monitoringTimer = null;
 let isCycleRunning = false;
@@ -55,6 +55,9 @@ const runMonitoringCycle = async () => {
       // Automatically generate incidents on critical breaches (with deduplication)
       const created = await checkAndCreateAutoIncidents(server, nextMetrics);
       incidentsCreated += created.length;
+
+      // Log simulated recovery readings without silently closing unresolved incidents
+      await checkAndLogRecoveries(server, nextMetrics);
 
       // Log status transitions so the centralized log feed stays meaningful
       if (previousStatus !== nextStatus) {

@@ -52,6 +52,19 @@ const serverSchema = new mongoose.Schema(
       trim: true,
       default: 'ap-south-1',
     },
+    instanceType: {
+      type: String,
+      enum: {
+        values: ['t3.small', 't3.medium', 't3.large', 'm6i.xlarge'],
+        message: 'Instance type must be t3.small, t3.medium, t3.large, or m6i.xlarge',
+      },
+      default: 't3.medium',
+    },
+    estimatedMonthlyCost: {
+      type: Number,
+      default: 0,
+      min: [0, 'Estimated monthly cost cannot be negative'],
+    },
     cpuUtilization: {
       type: Number,
       default: 0,
