@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, RefreshCw, Eye, GitBranch, FlaskConical, Rocket } from 'lucide-react';
+import { Plus, RefreshCw, Eye, GitBranch, FlaskConical, Rocket, Download } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/StatusBadge';
@@ -7,6 +7,7 @@ import StatCard from '../components/StatCard';
 import Modal from '../components/Modal';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { formatDateTime, formatDuration } from '../utils/formatters';
+import { exportToCsv, exportToJson } from '../utils/exportData';
 
 const INITIAL_FORM = {
   appName: '',
@@ -102,6 +103,31 @@ const DeploymentsPage = () => {
     }
   };
 
+  const handleExportCsv = () => {
+    exportToCsv(
+      deployments,
+      [
+        { header: 'Deployment ID', accessor: (dep) => dep.deploymentId || '' },
+        { header: 'Application', accessor: (dep) => dep.appName || '' },
+        { header: 'Environment', accessor: (dep) => dep.environment || '' },
+        { header: 'Version', accessor: (dep) => dep.version || '' },
+        { header: 'Branch', accessor: (dep) => dep.branch || '' },
+        { header: 'Commit ID', accessor: (dep) => dep.commitId || '' },
+        { header: 'Status', accessor: (dep) => dep.status || '' },
+        { header: 'Target Server', accessor: (dep) => dep.targetServer?.name || 'Environment-wide' },
+        { header: 'Initiated By', accessor: (dep) => dep.initiatedBy?.name || dep.initiatedByName || 'System' },
+        { header: 'Start Time', accessor: (dep) => dep.startTime || '' },
+        { header: 'Completion Time', accessor: (dep) => dep.completionTime || '' },
+        { header: 'Notes', accessor: (dep) => dep.notes || '' },
+      ],
+      'cloudops-deployments.csv'
+    );
+  };
+
+  const handleExportJson = () => {
+    exportToJson(deployments, 'cloudops-deployments.json');
+  };
+
   const completed = summary.Successful + summary.Failed;
   const successRate = completed ? Math.round((summary.Successful / completed) * 1000) / 10 : 100;
 
@@ -121,7 +147,25 @@ const DeploymentsPage = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={deployments.length === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={deployments.length === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" />
+            Export JSON
+          </button>
           <button type="button" onClick={fetchDeployments} className="btn-secondary">
             <RefreshCw className="h-4 w-4" />
             Refresh

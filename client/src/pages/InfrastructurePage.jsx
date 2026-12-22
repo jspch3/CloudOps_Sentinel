@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Search, Pencil, Trash2, Eye, RefreshCw, Server as ServerIcon } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Eye, RefreshCw, Server as ServerIcon, Download } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -8,6 +8,7 @@ import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { getUtilizationColor, getUtilizationTextColor, formatTimeAgo } from '../utils/formatters';
+import { exportToCsv, exportToJson } from '../utils/exportData';
 
 const INITIAL_FORM = {
   name: '',
@@ -145,6 +146,34 @@ const InfrastructurePage = () => {
     }
   };
 
+  const handleExportCsv = () => {
+    exportToCsv(
+      servers,
+      [
+        { header: 'Server ID', accessor: (srv) => srv.serverId || '' },
+        { header: 'Name', accessor: (srv) => srv.name || '' },
+        { header: 'Hostname', accessor: (srv) => srv.hostname || '' },
+        { header: 'IP Address', accessor: (srv) => srv.ipAddress || '' },
+        { header: 'OS', accessor: (srv) => srv.os || '' },
+        { header: 'Environment', accessor: (srv) => srv.environment || '' },
+        { header: 'Region', accessor: (srv) => srv.region || '' },
+        { header: 'Instance Type', accessor: (srv) => srv.instanceType || '' },
+        { header: 'Est. Monthly Cost (USD)', accessor: (srv) => srv.estimatedMonthlyCost ?? '' },
+        { header: 'CPU (%)', accessor: (srv) => srv.cpuUtilization ?? '' },
+        { header: 'Memory (%)', accessor: (srv) => srv.memoryUtilization ?? '' },
+        { header: 'Disk (%)', accessor: (srv) => srv.diskUtilization ?? '' },
+        { header: 'Status', accessor: (srv) => srv.status || '' },
+        { header: 'Availability (%)', accessor: (srv) => srv.availability ?? '' },
+        { header: 'Last Checked', accessor: (srv) => srv.lastCheckedAt || srv.updatedAt || '' },
+      ],
+      'cloudops-infrastructure.csv'
+    );
+  };
+
+  const handleExportJson = () => {
+    exportToJson(servers, 'cloudops-infrastructure.json');
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -155,7 +184,25 @@ const InfrastructurePage = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={servers.length === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={servers.length === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" />
+            Export JSON
+          </button>
           <button type="button" onClick={fetchServers} className="btn-secondary">
             <RefreshCw className="h-4 w-4" />
             Refresh
