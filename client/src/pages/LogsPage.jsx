@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ArrowUpDown, Search } from 'lucide-react';
+import { RefreshCw, ArrowUpDown, Search, Download } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { formatDateTime } from '../utils/formatters';
+import { exportToCsv, exportToJson } from '../utils/exportData';
 
 const LogsPage = () => {
   const [logs, setLogs] = useState([]);
@@ -44,6 +45,27 @@ const LogsPage = () => {
       .catch(() => {});
   }, []);
 
+  const handleExportCsv = () => {
+    exportToCsv(
+      logs,
+      [
+        { header: 'Timestamp', accessor: (log) => log.timestamp || '' },
+        { header: 'Level', accessor: (log) => log.level || '' },
+        { header: 'Server', accessor: (log) => log.server?.name || log.serverName || 'Global' },
+        { header: 'Application', accessor: (log) => log.appName || '' },
+        { header: 'Source', accessor: (log) => log.source || '' },
+        { header: 'Simulated', accessor: (log) => Boolean(log.isSimulated) },
+        { header: 'Message', accessor: (log) => log.message || '' },
+        { header: 'Metadata', accessor: (log) => log.metadata || '' },
+      ],
+      'cloudops-logs.csv'
+    );
+  };
+
+  const handleExportJson = () => {
+    exportToJson(logs, 'cloudops-logs.json');
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -54,10 +76,30 @@ const LogsPage = () => {
           </p>
         </div>
 
-        <button type="button" onClick={fetchLogs} className="btn-secondary">
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={logs.length === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={logs.length === 0}
+            className="btn-secondary"
+          >
+            <Download className="h-4 w-4" />
+            Export JSON
+          </button>
+          <button type="button" onClick={fetchLogs} className="btn-secondary">
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Filters */}

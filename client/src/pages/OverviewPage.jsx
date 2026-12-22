@@ -29,6 +29,7 @@ import {
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import StatCard from '../components/StatCard';
+import CostSummaryCard from '../components/CostSummaryCard';
 import { LoadingState, ErrorState } from '../components/StateViews';
 
 const SEVERITY_COLORS = {
@@ -372,6 +373,9 @@ const OverviewPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Simulated Cloud Cost Summary */}
+      <CostSummaryCard />
     </div>
   );
 };
