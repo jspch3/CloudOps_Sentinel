@@ -3,9 +3,12 @@ import { RefreshCw, ArrowUpDown, Search, Download } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import Pagination from '../components/Pagination';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { formatDateTime } from '../utils/formatters';
 import { exportToCsv, exportToJson } from '../utils/exportData';
+
+const PAGE_SIZE = 20;
 
 const LogsPage = () => {
   const [logs, setLogs] = useState([]);
@@ -17,21 +20,31 @@ const LogsPage = () => {
   const [level, setLevel] = useState('All');
   const [server, setServer] = useState('All');
   const [sort, setSort] = useState('desc');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [selectedLog, setSelectedLog] = useState(null);
 
   const fetchLogs = useCallback(async () => {
     setError('');
     try {
       const res = await api.get('/logs', {
-        params: { search, level, server, sort, limit: 100 },
+        params: { search, level, server, sort, page, limit: PAGE_SIZE },
       });
+      const nextTotalPages = res.data.totalPages || 1;
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
       setLogs(res.data.data || []);
+      setTotal(res.data.total ?? (res.data.data?.length || 0));
+      setTotalPages(nextTotalPages);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to fetch logs.'));
     } finally {
       setLoading(false);
     }
-  }, [search, level, server, sort]);
+  }, [search, level, server, sort, page]);
 
   useEffect(() => {
     const t = setTimeout(fetchLogs, 200);
@@ -109,13 +122,23 @@ const LogsPage = () => {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search log message, app name, or server..."
             className="input-dark pl-9"
           />
         </div>
 
-        <select value={level} onChange={(e) => setLevel(e.target.value)} className="select-dark">
+        <select
+          value={level}
+          onChange={(e) => {
+            setLevel(e.target.value);
+            setPage(1);
+          }}
+          className="select-dark"
+        >
           <option value="All">All Levels</option>
           <option value="ERROR">ERROR</option>
           <option value="WARNING">WARNING</option>
@@ -123,7 +146,14 @@ const LogsPage = () => {
           <option value="DEBUG">DEBUG</option>
         </select>
 
-        <select value={server} onChange={(e) => setServer(e.target.value)} className="select-dark">
+        <select
+          value={server}
+          onChange={(e) => {
+            setServer(e.target.value);
+            setPage(1);
+          }}
+          className="select-dark"
+        >
           <option value="All">All Servers</option>
           {servers.map((srv) => (
             <option key={srv._id} value={srv._id}>
@@ -134,7 +164,10 @@ const LogsPage = () => {
 
         <button
           type="button"
-          onClick={() => setSort((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+          onClick={() => {
+            setSort((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+            setPage(1);
+          }}
           className="btn-secondary whitespace-nowrap"
         >
           <ArrowUpDown className="h-4 w-4" />
@@ -191,6 +224,17 @@ const LogsPage = () => {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && !error && logs.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={PAGE_SIZE}
+            count={logs.length}
+            onPageChange={setPage}
+            itemLabel="logs"
+          />
         )}
       </div>
 

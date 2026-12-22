@@ -5,9 +5,12 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import Pagination from '../components/Pagination';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { formatDateTime } from '../utils/formatters';
 import { exportToCsv, exportToJson } from '../utils/exportData';
+
+const PAGE_SIZE = 10;
 
 const IncidentsPage = () => {
   const { isAdmin } = useAuth();
@@ -29,6 +32,9 @@ const IncidentsPage = () => {
   const [severity, setSeverity] = useState('All');
   const [status, setStatus] = useState('All');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
@@ -52,10 +58,17 @@ const IncidentsPage = () => {
     setError('');
     try {
       const res = await api.get('/incidents', {
-        params: { severity, status, search },
+        params: { severity, status, search, page, limit: PAGE_SIZE },
       });
+      const nextTotalPages = res.data.totalPages || 1;
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
       const rows = res.data.data || [];
       setIncidents(rows);
+      setTotal(res.data.total ?? rows.length);
+      setTotalPages(nextTotalPages);
       if (res.data.summary) {
         setSummary(res.data.summary);
       } else {
@@ -81,7 +94,7 @@ const IncidentsPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [severity, status, search]);
+  }, [severity, status, search, page]);
 
   useEffect(() => {
     const t = setTimeout(fetchIncidents, 200);
@@ -273,13 +286,19 @@ const IncidentsPage = () => {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search incident ID, title, or description..."
           className="input-dark flex-1"
         />
         <select
           value={severity}
-          onChange={(e) => setSeverity(e.target.value)}
+          onChange={(e) => {
+            setSeverity(e.target.value);
+            setPage(1);
+          }}
           className="select-dark"
         >
           <option value="All">All Severities</option>
@@ -288,7 +307,14 @@ const IncidentsPage = () => {
           <option value="Medium">Medium</option>
           <option value="Low">Low</option>
         </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="select-dark">
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+          className="select-dark"
+        >
           <option value="All">All Statuses</option>
           <option value="Open">Open</option>
           <option value="Investigating">Investigating</option>
@@ -400,6 +426,17 @@ const IncidentsPage = () => {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && !error && incidents.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={PAGE_SIZE}
+            count={incidents.length}
+            onPageChange={setPage}
+            itemLabel="incidents"
+          />
         )}
       </div>
 

@@ -5,8 +5,11 @@ import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
 import Modal from '../components/Modal';
+import Pagination from '../components/Pagination';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { formatDateTime, formatDuration } from '../utils/formatters';
+
+const PAGE_SIZE = 10;
 
 const INITIAL_FORM = {
   appName: '',
@@ -31,6 +34,9 @@ const DeploymentsPage = () => {
   const [environment, setEnvironment] = useState('All');
   const [status, setStatus] = useState('All');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -42,16 +48,23 @@ const DeploymentsPage = () => {
     setError('');
     try {
       const res = await api.get('/deployments', {
-        params: { environment, status, search },
+        params: { environment, status, search, page, limit: PAGE_SIZE },
       });
+      const nextTotalPages = res.data.totalPages || 1;
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
       setDeployments(res.data.data || []);
+      setTotal(res.data.total ?? (res.data.data?.length || 0));
+      setTotalPages(nextTotalPages);
       if (res.data.summary) setSummary(res.data.summary);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load deployments.'));
     } finally {
       setLoading(false);
     }
-  }, [environment, status, search]);
+  }, [environment, status, search, page]);
 
   useEffect(() => {
     fetchDeployments();
@@ -151,13 +164,19 @@ const DeploymentsPage = () => {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search app, ID, version, branch, or commit..."
           className="input-dark flex-1"
         />
         <select
           value={environment}
-          onChange={(e) => setEnvironment(e.target.value)}
+          onChange={(e) => {
+            setEnvironment(e.target.value);
+            setPage(1);
+          }}
           className="select-dark"
         >
           <option value="All">All Environments</option>
@@ -165,7 +184,14 @@ const DeploymentsPage = () => {
           <option value="Testing">Testing</option>
           <option value="Development">Development</option>
         </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="select-dark">
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+          className="select-dark"
+        >
           <option value="All">All Statuses</option>
           <option value="Pending">Pending</option>
           <option value="Running">Running</option>
@@ -254,6 +280,17 @@ const DeploymentsPage = () => {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && !error && deployments.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={PAGE_SIZE}
+            count={deployments.length}
+            onPageChange={setPage}
+            itemLabel="deployments"
+          />
         )}
       </div>
 

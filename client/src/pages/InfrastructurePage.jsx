@@ -6,8 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import Pagination from '../components/Pagination';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
 import { getUtilizationColor, getUtilizationTextColor, formatTimeAgo } from '../utils/formatters';
+
+const PAGE_SIZE = 10;
 
 const INITIAL_FORM = {
   name: '',
@@ -49,6 +52,9 @@ const InfrastructurePage = () => {
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [environment, setEnvironment] = useState('All');
   const [status, setStatus] = useState('All');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingServer, setEditingServer] = useState(null);
@@ -58,22 +64,32 @@ const InfrastructurePage = () => {
   // Sync top-bar search param
   useEffect(() => {
     const q = searchParams.get('search');
-    if (q !== null) setSearch(q);
+    if (q !== null) {
+      setSearch(q);
+      setPage(1);
+    }
   }, [searchParams]);
 
   const fetchServers = useCallback(async () => {
     setError('');
     try {
       const res = await api.get('/servers', {
-        params: { search, environment, status },
+        params: { search, environment, status, page, limit: PAGE_SIZE },
       });
+      const nextTotalPages = res.data.totalPages || 1;
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
       setServers(res.data.data || []);
+      setTotal(res.data.total ?? (res.data.data?.length || 0));
+      setTotalPages(nextTotalPages);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load servers.'));
     } finally {
       setLoading(false);
     }
-  }, [search, environment, status]);
+  }, [search, environment, status, page]);
 
   useEffect(() => {
     const timer = setTimeout(fetchServers, 200);
@@ -178,6 +194,7 @@ const InfrastructurePage = () => {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
+              setPage(1);
               if (!e.target.value) setSearchParams({});
             }}
             placeholder="Search by name, ID, hostname, IP, or OS..."
@@ -187,7 +204,10 @@ const InfrastructurePage = () => {
 
         <select
           value={environment}
-          onChange={(e) => setEnvironment(e.target.value)}
+          onChange={(e) => {
+            setEnvironment(e.target.value);
+            setPage(1);
+          }}
           className="select-dark"
           aria-label="Filter by environment"
         >
@@ -199,7 +219,10 @@ const InfrastructurePage = () => {
 
         <select
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
           className="select-dark"
           aria-label="Filter by health status"
         >
@@ -329,6 +352,17 @@ const InfrastructurePage = () => {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && !error && servers.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={PAGE_SIZE}
+            count={servers.length}
+            onPageChange={setPage}
+            itemLabel="servers"
+          />
         )}
       </div>
 
