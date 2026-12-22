@@ -8,7 +8,6 @@ const logSchema = new mongoose.Schema(
     timestamp: {
       type: Date,
       default: Date.now,
-      index: true,
     },
     server: {
       type: mongoose.Schema.Types.ObjectId,
@@ -69,5 +68,11 @@ const logSchema = new mongoose.Schema(
 
 logSchema.index({ level: 1, timestamp: -1 });
 logSchema.index({ message: 'text', appName: 'text' });
+
+// Optional TTL retention index for automatic log rotation
+const logRetentionDays = Number(process.env.LOG_RETENTION_DAYS) || 30;
+if (logRetentionDays > 0) {
+  logSchema.index({ timestamp: 1 }, { expireAfterSeconds: logRetentionDays * 86400 });
+}
 
 module.exports = mongoose.model('Log', logSchema);

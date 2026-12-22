@@ -3,6 +3,7 @@ const Server = require('../models/Server');
 const Log = require('../models/Log');
 const { AppError } = require('../middleware/errorMiddleware');
 const { generateEntityId, generateCommitHash } = require('../utils/idGenerator');
+const { buildSafeSearchRegex } = require('../utils/escapeRegex');
 const { simulateDeploymentLifecycle } = require('../services/deploymentService');
 
 /**
@@ -21,7 +22,7 @@ const getDeployments = async (req, res, next) => {
       filter.status = status;
     }
     if (search && search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = buildSafeSearchRegex(search);
       filter.$or = [
         { deploymentId: regex },
         { appName: regex },

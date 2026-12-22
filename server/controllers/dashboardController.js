@@ -3,6 +3,7 @@ const Incident = require('../models/Incident');
 const Deployment = require('../models/Deployment');
 const Metric = require('../models/Metric');
 const { thresholds } = require('../config/thresholds');
+const { calculateFleetCostSummary } = require('../utils/costCalculator');
 const { runMonitoringCycle } = require('../services/monitoringService');
 
 /**
@@ -248,8 +249,30 @@ const triggerMonitoringTick = async (_req, res, next) => {
   }
 };
 
+/**
+ * GET /api/dashboard/costs
+ * Returns simulated monthly/annual cloud cost breakdown and right-sizing hints.
+ */
+const getDashboardCosts = async (_req, res, next) => {
+  try {
+    const servers = await Server.find().select(
+      'serverId name environment region instanceType estimatedMonthlyCost cpuUtilization memoryUtilization status'
+    );
+    const summary = calculateFleetCostSummary(servers);
+
+    res.status(200).json({
+      success: true,
+      isSimulated: true,
+      data: summary,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getDashboardMetrics,
+  getDashboardCosts,
   triggerMonitoringTick,
 };

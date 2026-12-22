@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const mongoose = require('mongoose');
 
 const authRoutes = require('./routes/authRoutes');
 const serverRoutes = require('./routes/serverRoutes');
@@ -43,12 +44,22 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 
-// Public health check endpoint
+// Public health check endpoint (includes uptime and MongoDB connection state)
+const DB_STATES = {
+  0: 'disconnected',
+  1: 'connected',
+  2: 'connecting',
+  3: 'disconnecting',
+};
+
 app.get('/api/health', (_req, res) => {
+  const readyState = mongoose.connection.readyState;
   res.status(200).json({
     success: true,
     service: 'CloudOps Sentinel API',
     mode: 'Educational Simulation',
+    uptimeSeconds: Math.floor(process.uptime()),
+    database: DB_STATES[readyState] || 'unknown',
     timestamp: new Date().toISOString(),
   });
 });

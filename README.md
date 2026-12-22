@@ -34,7 +34,8 @@
 16. [Testing & Verification Procedures](#16-testing--verification-procedures)
 17. [Known Limitations & Troubleshooting](#17-known-limitations--troubleshooting)
 18. [Future Improvements](#18-future-improvements)
-19. [AI Development Tool – Code0 Usage Experience](#ai-development-tool--code0-usage-experience)
+19. [Team Members](#19-team-members)
+20. [AI Development Tool – Code0 Usage Experience](#ai-development-tool--code0-usage-experience)
 
 ---
 
@@ -447,6 +448,16 @@ npm run dev
 
 Open **http://localhost:5173** in your browser.
 
+### Option B: Run with Docker Compose
+
+```bash
+# Override JWT_SECRET before starting containers
+export JWT_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))")"
+docker compose up --build
+```
+- Frontend (Nginx): **http://localhost:8080**
+- Backend API: **http://localhost:5000/api/health**
+
 ## 14. Demo Credentials
 
 Seeded by `npm run seed` (fictional local demo accounts; override with `DEMO_ADMIN_PASSWORD` / `DEMO_ENGINEER_PASSWORD` in `.env` if needed):
@@ -475,14 +486,10 @@ _Capture and add screenshots of the running application here before final submis
 cd server
 npm test
 ```
-Verified **7/7 passing** with Node.js built-in test runner:
-- `clamp` bounds & rounding
-- `evaluateServerStatus` threshold boundaries (`75`, `76`, `90`, `91`, `Offline`)
-- `detectCriticalBreaches` single & multiple simultaneous metric breaches
-- `generateSimulatedMetrics` bounds & `isSimulated: true`
-- `idGenerator` prefixed entity IDs & commit hashes
-- `authorize` RBAC middleware (`401`, `403`, pass-through)
-- `errorHandler` status mapping (`CastError` → `400`, duplicate key `11000` → `409`, `AppError`)
+Verified **16/16 passing** with Node.js built-in test runner:
+- **Core (`backend.test.js` — 7 tests):** `clamp` bounds & rounding, `evaluateServerStatus` thresholds, `detectCriticalBreaches`, `generateSimulatedMetrics`, `idGenerator`, `authorize` RBAC middleware, and `errorHandler` status mapping (`400`, `409`, `AppError`).
+- **Incidents & MTTR (`incidents.test.js` — 5 tests):** `calculateIncidentMetrics` (empty, resolved-only, mixed statuses) and `detectRecoveries` threshold recovery detection.
+- **Monitoring, Cost & Security (`monitoring.test.js` — 4 tests):** `escapeRegex` sanitization, `estimateServerMonthlyCost`, `calculateFleetCostSummary` savings hints, and `createRateLimiter` (`429` + `Retry-After`).
 
 ### Live End-to-End API Verification (MongoDB Atlas)
 Verified against a live MongoDB Atlas cluster after running `npm run seed`:
@@ -495,7 +502,7 @@ Verified against a live MongoDB Atlas cluster after running `npm run seed`:
 - `GET /api/dashboard/stats` → `200` (computed live from MongoDB)
 - `GET /api/dashboard/metrics` → `200` (`12` time-series points)
 - `GET /api/servers`, `/deployments`, `/incidents`, `/logs` → `200` (`9`, `12`, `9`, `24` records)
-- Frontend production build (`client`: `npm run build`) → succeeded (`2074 modules transformed`)
+- Frontend production build (`client`: `npm run build`) → succeeded (`2077 modules transformed`, route code-split with main bundle at `257.87 kB`)
 
 ### Suggested Postman Workflow
 1. Call `POST /api/auth/login` as `ADMIN`, copy `token`.
@@ -515,10 +522,15 @@ Verified against a live MongoDB Atlas cluster after running `npm run seed`:
 
 - Real-time push updates via WebSockets (Socket.io).
 - Automated API integration tests using `supertest` and `mongodb-memory-server` in GitHub Actions CI.
-- Code-splitting the React bundle via dynamic `import()` for faster initial load.
-- Export logs and incident reports to CSV/JSON.
 - Email/Slack webhook notifications on `Critical` incident creation.
 - Prometheus/OpenTelemetry ingestion adapter for optional real telemetry.
+
+## 19. Team Members
+
+| Developer | GitHub | Modules & Contributions |
+| --- | --- | --- |
+| **Surya** | [`@jspch3`](https://github.com/jspch3) | Core MERN architecture, cloud cost monitoring (`GET /api/dashboard/costs`, `costCalculator.js`), safe regex search escaping, offline server handling, API rate limiting, MongoDB TTL indexes, Docker/nginx/docker-compose setup, enriched health check, and GitHub Actions CI workflow. |
+| **Manasa** | [`@manasachinta7777`](https://github.com/manasachinta7777) | Incident metric recovery logging (`checkAndLogRecoveries`), active alerts API (`GET /api/incidents/alerts`) and upgraded notification bell (critical incidents + warning servers), MTTR & auto/manual incident analytics (`incidentMetrics.js`, `IncidentsPage.jsx`), unit tests (`incidents.test.js`), cloud cost dashboard widget (`CostSummaryCard.jsx`), CSV/JSON export utility (`exportData.js`), and route code-splitting (`App.jsx`). |
 
 ---
 

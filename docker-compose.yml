@@ -1,0 +1,55 @@
+# Local full-stack container setup for CloudOps Sentinel (Educational Simulation)
+# Run with: docker compose up --build
+# NOTE: Override JWT_SECRET via your shell or a local .env file before running.
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: cloudops-sentinel-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: cloudops-sentinel-server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/cloudops_sentinel
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-local-env-before-production-use}
+      JWT_EXPIRES_IN: 1d
+      CLIENT_URL: http://localhost:5173,http://localhost:8080
+      MONITORING_ENABLED: "true"
+      MONITORING_INTERVAL_MS: 30000
+    ports:
+      - "5000:5000"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: cloudops-sentinel-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo_data:
