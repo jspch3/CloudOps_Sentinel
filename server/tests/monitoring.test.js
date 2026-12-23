@@ -105,3 +105,22 @@ test('createRateLimiter blocks requests after maxRequests with HTTP 429', () => 
   assert.equal(blockedStatus, 429);
   assert.ok(Number(retryHeader) >= 1);
 });
+
+test('calculateFleetCostSummary does not flag servers with missing utilization as underutilized', () => {
+  const summary = calculateFleetCostSummary([
+    {
+      serverId: 'SRV-MISSING-METRICS',
+      name: 'No-Metrics-Node',
+      environment: 'Production',
+      region: 'us-east-1',
+      instanceType: 't3.large',
+      // cpuUtilization and memoryUtilization deliberately omitted
+      status: 'Healthy',
+    },
+  ]);
+
+  const underutilizedRecs = summary.recommendations.filter((r) =>
+    r.reason.includes('Low simulated utilization')
+  );
+  assert.equal(underutilizedRecs.length, 0);
+});

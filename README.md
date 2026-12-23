@@ -473,15 +473,23 @@ Seeded by `npm run seed` (fictional local demo accounts; override with `DEMO_ADM
 
 ## 15. Screenshots
 
-_Capture and add screenshots of the running application into [`docs/screenshots/`](docs/screenshots/README.md) before final submission:_
+### Login Page
+![CloudOps Sentinel Login Page](docs/screenshots/01-login.png)
 
-- Login Page (with simulation notice & demo quick-fill)
-- Overview Dashboard (6 KPI cards + 4 Recharts charts)
-- Infrastructure Inventory & Server Detail Page
-- Simulated Deployments Table & Pipeline Log Modal
-- Incident Management (`AUTO` badge, assignment & resolution)
-- Centralized Logs Explorer & Detail Modal
-- Settings & RBAC Permissions Matrix
+### Overview Dashboard (KPIs, Recharts & Cloud Cost Summary)
+![CloudOps Sentinel Overview Dashboard](docs/screenshots/02-overview.png)
+
+### Infrastructure Inventory
+![CloudOps Sentinel Infrastructure Inventory](docs/screenshots/03-infrastructure.png)
+
+### Simulated CI/CD Deployments
+![CloudOps Sentinel Deployments](docs/screenshots/04-deployments.png)
+
+### Incident Management (Auto Alerts & MTTR)
+![CloudOps Sentinel Incident Management](docs/screenshots/05-incidents.png)
+
+### Centralized Logs Explorer
+![CloudOps Sentinel Centralized Logs](docs/screenshots/06-logs.png)
 
 ## 16. Testing & Verification Procedures
 
@@ -490,10 +498,10 @@ _Capture and add screenshots of the running application into [`docs/screenshots/
 cd server
 npm test
 ```
-Verified **16/16 passing** with Node.js built-in test runner:
+Verified **17/17 passing** with Node.js built-in test runner:
 - **Core (`backend.test.js` — 7 tests):** `clamp` bounds & rounding, `evaluateServerStatus` thresholds, `detectCriticalBreaches`, `generateSimulatedMetrics`, `idGenerator`, `authorize` RBAC middleware, and `errorHandler` status mapping (`400`, `409`, `AppError`).
 - **Incidents & MTTR (`incidents.test.js` — 5 tests):** `calculateIncidentMetrics` (empty, resolved-only, mixed statuses) and `detectRecoveries` threshold recovery detection.
-- **Monitoring, Cost & Security (`monitoring.test.js` — 4 tests):** `escapeRegex` sanitization, `estimateServerMonthlyCost`, `calculateFleetCostSummary` savings hints, and `createRateLimiter` (`429` + `Retry-After`).
+- **Monitoring, Cost & Security (`monitoring.test.js` — 5 tests):** `escapeRegex` sanitization, `estimateServerMonthlyCost`, `calculateFleetCostSummary` savings hints, missing-utilization regression guard (added after CodeZero review), and `createRateLimiter` (`429` + `Retry-After`).
 
 ### Live End-to-End API Verification (MongoDB Atlas)
 Verified against a live MongoDB Atlas cluster after running `npm run seed`:
@@ -540,34 +548,34 @@ Verified against a live MongoDB Atlas cluster after running `npm run seed`:
 
 ### AI Development Tool – Code0 Usage Experience
 
-_Complete each section below honestly after using the **Code0** VS Code extension during your development workflow._
+I installed and used the **CodeZero (`frigga.code0`)** VS Code extension (connected via OpenRouter free model in `asks first` mode) on the `cloudops-sentinel` repository across five real review and testing activities:
 
 #### Activity 1: Backend Architecture
-- **Prompt(s) used:** _(fill in after using Code0)_
-- **Observations:** _(what Code0 generated or suggested)_
-- **Independent verification:** _(how you reviewed folder separation, middleware order, and error handling)_
-- **Outcome:** _(what you kept, refactored, or corrected)_
+- **Prompt(s) used:** *"Explain how server/app.js separates middleware, routes, and centralized error handling, and suggest one improvement for production."*
+- **Observations:** CodeZero accurately mapped the Express pipeline (security/CORS/body-parser/Morgan middleware → route modules → `notFound` and `errorHandler` registered last) and suggested keeping error responses sanitized without leaking stack traces in production.
+- **Independent verification:** Opened `server/app.js` and `server/middleware/errorMiddleware.js` directly. Caught two minor inaccuracies in CodeZero's reply: `AppError` is defined in `errorMiddleware.js` (not lines 6–13 of `app.js`), and `errorHandler` already restricts stack traces to `NODE_ENV === 'development'`.
+- **Outcome:** Confirmed the existing separation of concerns is already production-safe for stack traces; no unnecessary rewrite was needed.
 
 #### Activity 2: REST API Development
-- **Prompt(s) used:** _(fill in after using Code0)_
-- **Observations:** _(how Code0 handled routing, filtering, pagination, and HTTP status codes)_
-- **Independent verification:** _(Postman/curl tests performed)_
-- **Outcome:** _(final endpoint behavior and improvements)_
+- **Prompt(s) used:** *"Review getIncidentAlerts and getIncidents in server/controllers/incidentController.js for edge cases, HTTP status codes, and input validation."*
+- **Observations:** CodeZero mapped the request to `getActiveAlerts` (`GET /api/incidents/alerts`) and `getIncidents` (`GET /api/incidents`), confirmed regex escaping via `buildSafeSearchRegex` and centralized error handling, and noted two gaps: `getIncidents` silently defaults non-numeric `page`/`limit` values instead of returning `400`, and `getActiveAlerts` queries `Warning` servers without a `.limit(...)` cap.
+- **Independent verification:** Verified both endpoints live against MongoDB Atlas (`GET /api/incidents/alerts` → `200`, `{ critical: 6, warning: 1, total: 7 }`; `GET /api/servers?search=[prod` → `200`, safe regex with no crash) and inspected `incidentRoutes.js` to confirm `/alerts` is mounted before `/:id`.
+- **Outcome:** Documented pagination strict validation and warning-server query capping as sensible hardening improvements for larger fleets.
 
 #### Activity 3: Database Schema Development
-- **Prompt(s) used:** _(fill in after using Code0)_
-- **Observations:** _(schema fields, validation rules, references, and indexes)_
-- **Independent verification:** _(checked MongoDB documents and duplicate prevention logic)_
-- **Outcome:** _(final Mongoose schema design)_
+- **Prompt(s) used:** *"Explain the compound and TTL indexes in server/models/Incident.js and server/models/Metric.js, and check if any index is redundant or could slow down writes."*
+- **Observations:** CodeZero traced index usage across controllers and services, confirming the `Incident` compound index `{ server: 1, metricType: 1, status: 1 }` directly serves deduplication checks in `incidentService.js`. For `Metric`, it highlighted mild redundancy between the standalone `server` index and `{ server: 1, recordedAt: -1 }`, and noted write amplification from maintaining `recordedAt` in both the compound and TTL indexes at high ingest rates.
+- **Independent verification:** Checked `Metric.js`, `Incident.js`, `dashboardController.js`, and `serverController.js` directly (and previously removed duplicate `index: true` declarations when smoke testing raised Mongoose warnings).
+- **Outcome:** Kept the current indexes for assessment-scale workloads and noted monthly time-partitioned collections as the production upgrade path if ingest throughput grows significantly.
 
 #### Activity 4: Frontend Integration
-- **Prompt(s) used:** _(fill in after using Code0)_
-- **Observations:** _(Axios interceptors, AuthContext, Recharts integration, loading/error states)_
-- **Independent verification:** _(tested forms, protected routes, responsive layout)_
-- **Outcome:** _(UI/UX refinements made manually)_
+- **Prompt(s) used:** *"Review how client/src/components/CostSummaryCard.jsx calls /api/dashboard/costs, handles loading/error states, and renders Recharts. Suggest one UX or accessibility improvement."*
+- **Observations:** CodeZero traced the full flow (`api.js` Bearer token interceptor → `res.data.data` → inline loading/empty/error states → Recharts `BarChart` with custom tooltip) and recommended adding `role="img"` / `aria-label` on the chart wrapper and `aria-labelledby` on KPI cards for screen-reader accessibility.
+- **Independent verification:** Confirmed `GET /api/dashboard/costs` returns `200` with live MongoDB Atlas estimates (`$458.63/mo`, `$5,503.56/yr`, `1` savings recommendation) and inspected `02-overview.png` locally after seeding.
+- **Outcome:** Validated the existing error/loading states and noted the ARIA accessibility labels as a clean additive improvement.
 
 #### Activity 5: Debugging and Testing
-- **Prompt(s) used:** _(fill in after using Code0)_
-- **Observations:** _(bugs or edge cases identified with Code0's assistance)_
-- **Independent verification:** _(automated tests run and manual regression checks)_
-- **Outcome:** _(issues resolved and lessons learned)_
+- **Prompt(s) used:** *"Check server/utils/costCalculator.js for edge cases (unknown regions, offline servers, missing fields) and suggest one additional unit test for server/tests/monitoring.test.js."*
+- **Observations:** CodeZero flagged unknown regions silently falling back to multiplier `1.0`, case sensitivity on `Offline`, unknown environments falling through in `byEnvironment`, and recommended adding a regression test verifying that omitted `cpuUtilization`/`memoryUtilization` fields do not trigger false-positive right-sizing recommendations. (It initially stated `undefined < 30` was `true` before correcting itself to `false` in JS.)
+- **Independent verification:** Verified `costCalculator.js` behavior directly, added the suggested missing-utilization regression test to `server/tests/monitoring.test.js`, and ran `npm test` in `server/`.
+- **Outcome:** All **17/17** backend unit tests pass, locking in the guarantee that missing telemetry is never treated as low utilization.
