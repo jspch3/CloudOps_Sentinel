@@ -87,7 +87,7 @@ const RegisterPage = () => {
                 type="text"
                 value={form.name}
                 onChange={handleChange}
-                placeholder="Rohan Kulkarni"
+                placeholder="Teja"
                 className="input-dark pl-10"
                 required
               />
@@ -106,7 +106,7 @@ const RegisterPage = () => {
                 type="email"
                 value={form.email}
                 onChange={handleChange}
-                placeholder="rohan@example.com"
+                placeholder="teja@example.com"
                 className="input-dark pl-10"
                 required
               />
