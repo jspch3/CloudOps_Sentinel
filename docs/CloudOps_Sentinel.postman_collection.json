@@ -1,0 +1,284 @@
+{
+  "info": {
+    "name": "CloudOps Sentinel API",
+    "description": "Importable Postman v2.1 collection for CloudOps Sentinel (Frigga Cloud Labs MERN Technical Assessment). Run 'Login (Admin)' first — its test script stores the JWT automatically into {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "serverId", "value": "", "type": "string" },
+    { "key": "incidentId", "value": "", "type": "string" },
+    { "key": "deploymentId", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Engineer",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Engineer\",\n  \"email\": \"test.engineer@cloudops.local\",\n  \"password\": \"Test@1234\",\n  \"jobTitle\": \"DevOps Intern\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Password hash not exposed', () => pm.expect(json.user.password).to.be.undefined);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@cloudops.local\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login (Engineer)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"engineer@cloudops.local\",\n  \"password\": \"Engineer@1234\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "List Users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/users" }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Stats",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/stats" }
+        },
+        {
+          "name": "Get Historical Metrics",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/metrics?limit=16" }
+        },
+        {
+          "name": "Get Cloud Cost Summary (Simulated)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/costs" }
+        },
+        {
+          "name": "Run Simulated Monitoring Tick",
+          "request": { "method": "POST", "url": "{{baseUrl}}/dashboard/simulate-tick" }
+        }
+      ]
+    },
+    {
+      "name": "Servers",
+      "item": [
+        {
+          "name": "List Servers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/servers?environment=All&status=All" }
+        },
+        {
+          "name": "Register Server (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data._id) { pm.collectionVariables.set('serverId', json.data._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Production-Demo-99\",\n  \"hostname\": \"prod-demo-99.sentinel.internal\",\n  \"ipAddress\": \"10.14.9.99\",\n  \"os\": \"Ubuntu 22.04 LTS\",\n  \"environment\": \"Production\",\n  \"region\": \"ap-south-1\",\n  \"instanceType\": \"t3.large\",\n  \"cpuUtilization\": 94,\n  \"memoryUtilization\": 72,\n  \"diskUtilization\": 55\n}"
+            },
+            "url": "{{baseUrl}}/servers"
+          }
+        },
+        {
+          "name": "Get Server By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/servers/{{serverId}}" }
+        },
+        {
+          "name": "Update Server (Admin Only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpuUtilization\": 58,\n  \"memoryUtilization\": 61\n}"
+            },
+            "url": "{{baseUrl}}/servers/{{serverId}}"
+          }
+        },
+        {
+          "name": "Delete Server (Admin Only)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/servers/{{serverId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Deployments",
+      "item": [
+        {
+          "name": "List Deployments",
+          "request": { "method": "GET", "url": "{{baseUrl}}/deployments" }
+        },
+        {
+          "name": "Trigger Simulated Deployment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data._id) { pm.collectionVariables.set('deploymentId', json.data._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appName\": \"demo-api-service\",\n  \"environment\": \"Testing\",\n  \"version\": \"v1.2.0\",\n  \"branch\": \"main\",\n  \"simulatedOutcome\": \"Successful\",\n  \"notes\": \"Postman verification release\"\n}"
+            },
+            "url": "{{baseUrl}}/deployments"
+          }
+        },
+        {
+          "name": "Get Deployment By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/deployments/{{deploymentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Incidents",
+      "item": [
+        {
+          "name": "List Incidents",
+          "request": { "method": "GET", "url": "{{baseUrl}}/incidents" }
+        },
+        {
+          "name": "Get Active Alerts (Critical + Warning)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/incidents/alerts" }
+        },
+        {
+          "name": "Create Manual Incident",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data._id) { pm.collectionVariables.set('incidentId', json.data._id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Simulated API latency spike\",\n  \"description\": \"p95 response time exceeded 1.5s during load test.\",\n  \"server\": \"{{serverId}}\",\n  \"severity\": \"High\"\n}"
+            },
+            "url": "{{baseUrl}}/incidents"
+          }
+        },
+        {
+          "name": "Update / Resolve Incident",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Resolved\",\n  \"resolutionNotes\": \"Traffic balanced and latency normalized.\"\n}"
+            },
+            "url": "{{baseUrl}}/incidents/{{incidentId}}"
+          }
+        },
+        {
+          "name": "Delete Incident (Admin Only)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/incidents/{{incidentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Logs",
+      "item": [
+        {
+          "name": "List / Search Logs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/logs?level=All&sort=desc&limit=50" }
+        },
+        {
+          "name": "Create Log Entry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appName\": \"demo-api-service\",\n  \"level\": \"INFO\",\n  \"source\": \"Application\",\n  \"message\": \"Health check verified from Postman [Simulated]\"\n}"
+            },
+            "url": "{{baseUrl}}/logs"
+          }
+        }
+      ]
+    }
+  ]
+}

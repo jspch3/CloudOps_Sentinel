@@ -313,11 +313,11 @@ erDiagram
 ```
 
 ### Key Indexes
-- `Metric`: `{ server: 1, recordedAt: -1 }` — optimizes server detail and time-series chart queries.
+- `Metric`: `{ server: 1, recordedAt: -1 }` and TTL index `{ recordedAt: 1 }` (`METRIC_RETENTION_DAYS`, default `30`).
 - `Incident`: `{ server: 1, metricType: 1, status: 1 }` — accelerates auto-incident deduplication checks.
 - `Server`: `{ environment: 1, status: 1 }` — speeds up filtered inventory views.
 - `Deployment`: `{ environment: 1, status: 1, createdAt: -1 }` — fast deployment history filtering.
-- `Log`: `{ level: 1, timestamp: -1 }` and text index on `{ message, appName }`.
+- `Log`: `{ level: 1, timestamp: -1 }`, text index on `{ message, appName }`, and TTL index `{ timestamp: 1 }` (`LOG_RETENTION_DAYS`, default `30`).
 
 ## 10. Security & RBAC Model
 
@@ -344,9 +344,9 @@ All protected endpoints require header: `Authorization: Bearer <jwt_token>`
 
 | Module | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- | --- |
-| **Health** | `GET` | `/health` | Public | API status & simulation mode check |
-| **Auth** | `POST` | `/auth/register` | Public | Register a new `ENGINEER` account |
-| **Auth** | `POST` | `/auth/login` | Public | Authenticate & receive JWT token |
+| **Health** | `GET` | `/health` | Public | API status, uptime, DB state & simulation mode |
+| **Auth** | `POST` | `/auth/register` | Public | Register a new `ENGINEER` account (rate-limited) |
+| **Auth** | `POST` | `/auth/login` | Public | Authenticate & receive JWT token (rate-limited) |
 | **Auth** | `GET` | `/auth/me` | Auth | Get currently authenticated user |
 | **Auth** | `GET` | `/auth/users` | Auth | List users (for assignment / admin view) |
 | **Auth** | `PUT` | `/auth/users/:id/role` | `ADMIN` | Update user role or active flag |
@@ -359,6 +359,7 @@ All protected endpoints require header: `Authorization: Bearer <jwt_token>`
 | **Deployments** | `POST` | `/deployments` | Auth | Trigger simulated deployment lifecycle |
 | **Deployments** | `GET` | `/deployments/:id` | Auth | Deployment details & pipeline step output |
 | **Incidents** | `GET` | `/incidents` | Auth | List incidents (`?severity=&status=&server=&search=`) |
+| **Incidents** | `GET` | `/incidents/alerts` | Auth | Active critical incidents + warning servers + counts |
 | **Incidents** | `POST` | `/incidents` | Auth | Manually create an incident |
 | **Incidents** | `PUT` | `/incidents/:id` | Auth | Update status, severity, assignee, or resolution notes |
 | **Incidents** | `DELETE` | `/incidents/:id` | `ADMIN` | Delete an incident |
@@ -366,7 +367,10 @@ All protected endpoints require header: `Authorization: Bearer <jwt_token>`
 | **Logs** | `POST` | `/logs` | Auth | Ingest a structured log entry |
 | **Dashboard** | `GET` | `/dashboard/stats` | Auth | Live MongoDB-computed KPIs, distributions & thresholds |
 | **Dashboard** | `GET` | `/dashboard/metrics` | Auth | Time-series CPU/RAM/Disk data (`?serverId=&limit=`) |
+| **Dashboard** | `GET` | `/dashboard/costs` | Auth | Simulated monthly/annual cloud cost & right-sizing hints |
 | **Dashboard** | `POST` | `/dashboard/simulate-tick` | Auth | Run one simulated monitoring cycle on demand |
+
+> **Importable Postman Collection:** Import [`docs/CloudOps_Sentinel.postman_collection.json`](docs/CloudOps_Sentinel.postman_collection.json) into Postman. Running **Auth → Login (Admin)** automatically saves the JWT token into `{{token}}` for all protected requests.
 
 ### Standard Error Responses
 | HTTP Code | Cause |
@@ -469,7 +473,7 @@ Seeded by `npm run seed` (fictional local demo accounts; override with `DEMO_ADM
 
 ## 15. Screenshots
 
-_Capture and add screenshots of the running application here before final submission:_
+_Capture and add screenshots of the running application into [`docs/screenshots/`](docs/screenshots/README.md) before final submission:_
 
 - Login Page (with simulation notice & demo quick-fill)
 - Overview Dashboard (6 KPI cards + 4 Recharts charts)
